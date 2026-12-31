@@ -49,12 +49,12 @@ jobs:
 
       - name: Setup image tag
         env:
-          INPUT_IMAGE_TAG: ${{ inputs.image_tag }}
+          IMAGE_TAG_INPUT: ${{ inputs.image_tag }}
         run: |
-          if [[ -z "$INPUT_IMAGE_TAG" ]]; then
+          if [[ -z "$IMAGE_TAG_INPUT" ]]; then
             echo "IMAGE_TAG=$(echo "$GITHUB_REPOSITORY" | awk -F "/" "{print \$2}" | tr "[:upper:]" "[:lower:]"):${GITHUB_SHA::8}" >> "${GITHUB_ENV}"
           else
-            echo "IMAGE_TAG=$(echo "$INPUT_IMAGE_TAG" | tr "[:upper:]" "[:lower:]")" >> "${GITHUB_ENV}"
+            echo "IMAGE_TAG=$(echo "$IMAGE_TAG_INPUT" | tr "[:upper:]" "[:lower:]")" >> "${GITHUB_ENV}"
           fi
         shell: bash
 
@@ -101,10 +101,10 @@ jobs:
       - name: Patch sarif file uri scheme
         id: patch
         env:
-          DOCKER_FILE: ${{ inputs.docker_file }}
+          DOCKERFILE_PATH: ${{ inputs.docker_file }}
           SARIF_FILE: ${{ steps.scan.outputs.sarif_file }}
         run: |
-          sed -i "s|${IMAGE_TAG}|${DOCKER_FILE}|g" "$SARIF_FILE"
+          sed -i "s|${IMAGE_TAG}|${DOCKERFILE_PATH}|g" "$SARIF_FILE"
         shell: bash
 
       - name: Upload SARIF file
