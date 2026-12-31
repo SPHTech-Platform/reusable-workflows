@@ -3,7 +3,6 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/actionlint.yaml': []
     '.github/workflows/advisor.yml':
         - 'githubsecuritylab/actions-permissions@v1'
     '.github/workflows/autoupdate-pre-commit.yaml':
@@ -44,7 +43,7 @@ workflows:
         - 'actions/checkout@v4.4.0'
         - 'sonarsource/sonarqube-scan-action@master'
     '.github/workflows/terraform.yaml':
-        - 'actions/cache@v4'
+        - 'actions/cache@v5'
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-node@v4.4.0'
         - 'actions/setup-python@v5.6.0'
@@ -59,6 +58,11 @@ dependencies:
     'actions/cache@v4':
         ref: 'v4'
         commit: 'sha1-0057852bfaa89a56745cba8c7296529d2fc39830'
+        owner_id: 44036562
+        repo_id: 215566462
+    'actions/cache@v5':
+        ref: 'v5'
+        commit: 'sha1-caa296126883cff596d87d8935842f9db880ef25'
         owner_id: 44036562
         repo_id: 215566462
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
