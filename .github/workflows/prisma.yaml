@@ -54,7 +54,7 @@ jobs:
           if [[ -z "$IMAGE_TAG_INPUT" ]]; then
             echo "IMAGE_TAG=$(echo "$GITHUB_REPOSITORY" | awk -F "/" "{print \$2}" | tr "[:upper:]" "[:lower:]"):${GITHUB_SHA::8}" >> "${GITHUB_ENV}"
           else
-            echo "IMAGE_TAG=$(echo "$IMAGE_TAG_INPUT" | tr "[:upper:]" "[:lower:]")" >> "${GITHUB_ENV}"
+            echo "IMAGE_TAG=$(echo "$IMAGE_TAG_INPUT" | tr -d '\n' | tr "[:upper:]" "[:lower:]")" >> "${GITHUB_ENV}"
           fi
         shell: bash
 
