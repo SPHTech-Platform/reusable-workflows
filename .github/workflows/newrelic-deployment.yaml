@@ -3,9 +3,10 @@ on:
   workflow_call:
     inputs:
       app_name:
-        description: Name of the application. Entity GUID, Unique identifier of the New Relic entity (APM, Browser, Synthetics) to which the deployment belongs. GUID needs to be added as secret - NEW_RELIC_DEPLOYMENT_ENTITY_GUID_{{APP_NAME}}
+        description: Deprecated, pass the NEW_RELIC_ENTITY_GUID secret instead. Without that secret, the GUID is read from the inherited secret NEW_RELIC_DEPLOYMENT_ENTITY_GUID_{{APP_NAME}}
         type: string
-        required: true
+        required: false
+        default: ""
       version:
         description: Version of the deployment. Commit id will be used as default value, if not provided
         type: string
@@ -45,18 +46,27 @@ on:
         NEW_RELIC_API_KEY:
             description: Newrelic API Key
             required: false
+        NEW_RELIC_ENTITY_GUID:
+            description: GUID of the New Relic entity (APM, Browser, Synthetics) the deployment belongs to
+            required: false
 
 jobs:
     set-deployment-marker:
         runs-on: platform-eng-ent-v2-dual
         name: Set newrelic deployment marker
         steps:
+        - name: Require an entity GUID source
+          if: inputs.app_name == ''
+          env:
+            GUID: ${{ secrets.NEW_RELIC_ENTITY_GUID }}
+          run: '[ -n "$GUID" ] || { echo "::error::pass the NEW_RELIC_ENTITY_GUID secret or app_name"; exit 1; }'
         - name: Sets deployment marker
           uses: newrelic/deployment-marker-action@v2.3.0
           with:
             apiKey: ${{ secrets.NEW_RELIC_API_KEY }}
             region: "US"
-            guid: ${{ secrets[format('NEW_RELIC_DEPLOYMENT_ENTITY_GUID_{0}', inputs.app_name )] }}
+            # shortcut: the dynamic fallback keeps CodeQL actions/excessive-secrets-exposure open; drop it once every caller passes NEW_RELIC_ENTITY_GUID (PES-4612)
+            guid: ${{ secrets.NEW_RELIC_ENTITY_GUID || secrets[format('NEW_RELIC_DEPLOYMENT_ENTITY_GUID_{0}', inputs.app_name )] }}
             version: "${{ inputs.version }}"
             description: ${{ inputs.description }}
             changelog: "${{ inputs.changelog }}"
