@@ -15,8 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: reviewdog/action-actionlint@v1.85.3
-        with:
-          actionlint_flags: -config=.github/actionlint.yaml
         if: github.event_name == 'pull_request'
       - name: Check workflow files
         run: |
