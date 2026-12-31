@@ -55,6 +55,11 @@ jobs:
         runs-on: platform-eng-ent-v2-dual
         name: Set newrelic deployment marker
         steps:
+        - name: Require an entity GUID source
+          if: inputs.app_name == ''
+          env:
+            GUID: ${{ secrets.NEW_RELIC_ENTITY_GUID }}
+          run: '[ -n "$GUID" ] || { echo "::error::pass the NEW_RELIC_ENTITY_GUID secret or app_name"; exit 1; }'
         - name: Sets deployment marker
           uses: newrelic/deployment-marker-action@v2.3.0
           with:
