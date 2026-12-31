@@ -52,7 +52,7 @@ jobs:
     steps:
       # Check out source code
       - name: Check Out Source Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           # Fetch at least the immediate parents so that if this is a pull request then we can checkout the head.
           fetch-depth: 2
@@ -67,12 +67,14 @@ jobs:
         run: |
            {
             echo "sdk.dir=/opt/android"
-            echo "GITHUB_TOKEN=${{ secrets.PACKAGE_READ_TOKEN }}"
-            echo "GITHUB_USERNAME=${{ secrets.PACKAGE_READ_USERNAME }}"
+            echo "GITHUB_TOKEN=$PACKAGE_READ_TOKEN"
+            echo "GITHUB_USERNAME=$PACKAGE_READ_USERNAME"
            } >> ./local.properties
            sourceanalyzer -b "$BUILD_ID" -clean
         env:
           BUILD_ID: ${{ inputs.BUILD_ID }}
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          PACKAGE_READ_USERNAME: ${{ secrets.PACKAGE_READ_USERNAME }}
           PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/opt/Fortify/bin/
           #  cat ./local.properties
 
@@ -111,7 +113,7 @@ jobs:
 
       ### Clean up of build folder
       - name: Save sourceanalyzer Logs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         if: failure()
         with:
            name: scancentral-logs
