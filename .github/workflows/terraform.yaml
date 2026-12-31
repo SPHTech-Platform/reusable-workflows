@@ -105,47 +105,49 @@ jobs:
       - ${{ inputs.runner_label }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           fetch-depth: 1
           submodules: ${{ inputs.enable_submodules }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.11"
 
       - run: mkdir -p "${TF_PLUGIN_CACHE_DIR}"
       - name: Cache Terraform
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ env.TF_PLUGIN_CACHE_DIR }}
           key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
       - name: Cache TFLint plugin dir
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.tflint.d/plugins
           key: ${{ runner.os }}-tflint-${{ hashFiles('**/.tflint.hcl') }}
 
       - name: Setup Node only for self-hosted runners
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v4.4.0
         if: ${{ inputs.default_runner_override_label == 'self-hosted' }}
         with:
           node-version: 18
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v3.1.2
         with:
           terraform_version: latest
           cli_config_credentials_token: ${{ secrets.TFE_TOKEN }}
 
       - name: Setup Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v4.3.1
         with:
           version: "latest"
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pre-init Hook
-        run: ${{ inputs.pre_init_hook }}
+        env:
+          PRE_INIT_HOOK: ${{ inputs.pre_init_hook }}
+        run: eval "$PRE_INIT_HOOK"
 
       - name: Precommit Skips
         id: precommit_skips
@@ -154,8 +156,8 @@ jobs:
           if [ "${branch}" == "${main_branch}" ];then
               SKIPS="${SKIPS},no-commit-to-branch"
           fi
-          if [ "${{inputs.skip_precommit}}" != "" ]; then
-            SKIPS="${SKIPS},${{inputs.skip_precommit}}"
+          if [ "$SKIP_PRECOMMIT" != "" ]; then
+            SKIPS="${SKIPS},${SKIP_PRECOMMIT}"
           fi
 
           echo "${SKIPS}"
@@ -163,6 +165,7 @@ jobs:
         env:
           branch: ${{ github.ref_name }}
           main_branch: ${{ inputs.main_branch }}
+          SKIP_PRECOMMIT: ${{ inputs.skip_precommit }}
 
       - name: precommit run hooks
         id: precommit_run_hooks #Run on all PRs from the same repo, fork repos to run all
@@ -170,19 +173,22 @@ jobs:
         env:
           SKIP: ${{ steps.precommit_skips.outputs.skips }}
           TF_PLUGIN_CACHE_DIR: ""
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           pip install pre-commit
           git fetch origin
           if [ "$GITHUB_EVENT_NAME" == 'pull_request' ]
           then
-            if [ ${{ github.event.pull_request.head.repo.full_name }} == ${{ github.repository }} ]
+            if [ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]
             then
-              pre-commit run --from-ref origin/${{ github.base_ref }} --to-ref ${{ github.event.pull_request.head.sha }} --color=always --show-diff-on-failure
+              pre-commit run --from-ref "origin/$GITHUB_BASE_REF" --to-ref "$PR_HEAD_SHA" --color=always --show-diff-on-failure
             else
               pre-commit run --color=always --show-diff-on-failure --all-files
             fi
           else
-            pre-commit run --from-ref origin/${{ github.event.repository.default_branch }} --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
+            pre-commit run --from-ref "origin/$REPO_DEFAULT_BRANCH" --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
           fi
 
       - name: precommit run tflint hooks
@@ -205,59 +211,61 @@ jobs:
       - ${{ inputs.runner_label }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           fetch-depth: 1
           submodules: ${{ inputs.enable_submodules }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.11"
 
       - run: mkdir -p "${TF_PLUGIN_CACHE_DIR}"
       - name: Cache Terraform
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ env.TF_PLUGIN_CACHE_DIR }}
           key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v3.1.2
         with:
           terraform_version: latest
           cli_config_credentials_token: ${{ secrets.TFE_TOKEN }}
 
       - name: Setup Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v4.3.1
         with:
           version: "latest"
 
       - name: Cache TFlint
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /home/runner/.tflint.d/plugins
           key: ${{ runner.os }}-tflint-${{ hashFiles('.tflint.hcl') }}
 
       - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@v4.1.1
         with:
           tflint_version: "v0.51.1"
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node only for self-hosted runners
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v4.4.0
         if: ${{ inputs.default_runner_override_label == 'self-hosted' }}
         with:
           node-version: 19
 
       - name: Pre-init Hook
-        run: ${{ inputs.pre_init_hook }}
+        env:
+          PRE_INIT_HOOK: ${{ inputs.pre_init_hook }}
+        run: eval "$PRE_INIT_HOOK"
 
       - name: set PY for precommit cache
         run: echo "PY=$(python -VV | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Cache Pre-commit
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/pre-commit
           key: pre-commit|${{ env.PY }}|${{ hashFiles('.pre-commit-config.yaml') }}
@@ -269,8 +277,8 @@ jobs:
           if [ "${branch}" == "${main_branch}" ];then
               SKIPS="${SKIPS},no-commit-to-branch"
           fi
-          if [ "${{inputs.skip_precommit}}" != "" ]; then
-            SKIPS="${SKIPS},${{inputs.skip_precommit}}"
+          if [ "$SKIP_PRECOMMIT" != "" ]; then
+            SKIPS="${SKIPS},${SKIP_PRECOMMIT}"
           fi
 
           echo "${SKIPS}"
@@ -278,6 +286,7 @@ jobs:
         env:
           branch: ${{ github.ref_name }}
           main_branch: ${{ inputs.main_branch }}
+          SKIP_PRECOMMIT: ${{ inputs.skip_precommit }}
 
       - name: precommit run tflint hooks for only changed files
         id: precommit_run_hooks #Run on all PRs from the same repo, fork repos to run all
@@ -287,19 +296,22 @@ jobs:
           SKIP: ${{ steps.precommit_skips.outputs.skips }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TF_PLUGIN_CACHE_DIR: ""
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           pip install pre-commit
           git fetch origin
           if [ "$GITHUB_EVENT_NAME" == 'pull_request' ]
           then
-            if [ ${{ github.event.pull_request.head.repo.full_name }} == ${{ github.repository }} ]
+            if [ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]
             then
-              pre-commit run --from-ref origin/${{ github.base_ref }} --to-ref ${{ github.event.pull_request.head.sha }} --color=always --show-diff-on-failure
+              pre-commit run --from-ref "origin/$GITHUB_BASE_REF" --to-ref "$PR_HEAD_SHA" --color=always --show-diff-on-failure
             else
               pre-commit run --color=always --show-diff-on-failure --all-files
             fi
           else
-            pre-commit run --from-ref origin/${{ github.event.repository.default_branch }} --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
+            pre-commit run --from-ref "origin/$REPO_DEFAULT_BRANCH" --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
           fi
 
       - name: precommit run tflint hooks
@@ -315,9 +327,11 @@ jobs:
 
       - name: Check status code
         if: steps.precommit_run_hooks.outcome == 'failure'
+        env:
+          SKIP_TFLINT_WARN: ${{ inputs.skip_tflint_warn }}
         run: |
           # SKIP_WARN for skipping all warnings
-          skip_warn="${{ inputs.skip_tflint_warn }}"
+          skip_warn="$SKIP_TFLINT_WARN"
           if [ "$skip_warn" = true ]; then
             echo "TFLint warnings and errors found and skipped."
           else
@@ -334,14 +348,14 @@ jobs:
       - ${{ inputs.runner_label }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           fetch-depth: 1
           submodules: ${{ inputs.enable_submodules }}
 
       - name: Get changed files
         id: changed-files
-        uses: step-security/changed-files@v45
+        uses: step-security/changed-files@v45.0.1
 
       - name: Run Checkov action
         id: checkov
@@ -357,7 +371,7 @@ jobs:
 
       - name: Upload Checkov scan results to GitHub Security tab
         if: inputs.upload_sarif == true
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v3.39.7
         with:
           sarif_file: "results.sarif"
 
@@ -368,47 +382,49 @@ jobs:
       - ${{ inputs.runner_label }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           fetch-depth: 1
           submodules: ${{ inputs.enable_submodules }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.11"
 
       - run: mkdir -p "${TF_PLUGIN_CACHE_DIR}"
       - name: Cache Terraform
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ env.TF_PLUGIN_CACHE_DIR }}
           key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
       - name: Cache TFLint plugin dir
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.tflint.d/plugins
           key: ${{ runner.os }}-tflint-${{ hashFiles('**/.tflint.hcl') }}
 
       - name: Setup Node only for self-hosted runners
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v4.4.0
         if: ${{ inputs.runner_label == 'platform-eng-ent-v2-dual' }}
         with:
           node-version: 18
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v3.1.2
         with:
           terraform_version: latest
           cli_config_credentials_token: ${{ secrets.TFE_TOKEN }}
 
       - name: Setup Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v4.3.1
         with:
           version: "latest"
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pre-init Hook
-        run: ${{ inputs.pre_init_hook }}
+        env:
+          PRE_INIT_HOOK: ${{ inputs.pre_init_hook }}
+        run: eval "$PRE_INIT_HOOK"
 
       - name: Precommit Skips
         id: precommit_skips
@@ -417,8 +433,8 @@ jobs:
           if [ "${branch}" == "${main_branch}" ];then
               SKIPS="${SKIPS},no-commit-to-branch"
           fi
-          if [ "${{inputs.skip_precommit}}" != "" ]; then
-            SKIPS="${SKIPS},${{inputs.skip_precommit}}"
+          if [ "$SKIP_PRECOMMIT" != "" ]; then
+            SKIPS="${SKIPS},${SKIP_PRECOMMIT}"
           fi
 
           echo "${SKIPS}"
@@ -426,6 +442,7 @@ jobs:
         env:
           branch: ${{ github.ref_name }}
           main_branch: ${{ inputs.main_branch }}
+          SKIP_PRECOMMIT: ${{ inputs.skip_precommit }}
 
       - name: precommit run hooks
         id: precommit_run_hooks #Run on all PRs from the same repo, fork repos to run all
@@ -433,19 +450,22 @@ jobs:
         env:
           SKIP: ${{ steps.precommit_skips.outputs.skips }}
           TF_PLUGIN_CACHE_DIR: ""
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           pip install pre-commit
           git fetch origin
           if [ "$GITHUB_EVENT_NAME" == 'pull_request' ]
           then
-            if [ ${{ github.event.pull_request.head.repo.full_name }} == ${{ github.repository }} ]
+            if [ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]
             then
-              pre-commit run --from-ref origin/${{ github.base_ref }} --to-ref ${{ github.event.pull_request.head.sha }} --color=always --show-diff-on-failure
+              pre-commit run --from-ref "origin/$GITHUB_BASE_REF" --to-ref "$PR_HEAD_SHA" --color=always --show-diff-on-failure
             else
               pre-commit run --color=always --show-diff-on-failure --all-files
             fi
           else
-            pre-commit run --from-ref origin/${{ github.event.repository.default_branch }} --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
+            pre-commit run --from-ref "origin/$REPO_DEFAULT_BRANCH" --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
           fi
 
       - name: precommit run tflint hooks
@@ -467,59 +487,61 @@ jobs:
       - ${{ inputs.runner_label }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           fetch-depth: 1
           submodules: ${{ inputs.enable_submodules }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.11"
 
       - run: mkdir -p "${TF_PLUGIN_CACHE_DIR}"
       - name: Cache Terraform
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ env.TF_PLUGIN_CACHE_DIR }}
           key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v3.1.2
         with:
           terraform_version: latest
           cli_config_credentials_token: ${{ secrets.TFE_TOKEN }}
 
       - name: Setup Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v4.3.1
         with:
           version: "latest"
 
       - name: Cache TFlint
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /home/runner/.tflint.d/plugins
           key: ${{ runner.os }}-tflint-${{ hashFiles('.tflint.hcl') }}
 
       - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@v4.1.1
         with:
           tflint_version: "v0.51.1"
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node only for self-hosted runners
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v4.4.0
         if: ${{ inputs.runner_label == 'platform-eng-ent-v2-dual' }}
         with:
           node-version: 19
 
       - name: Pre-init Hook
-        run: ${{ inputs.pre_init_hook }}
+        env:
+          PRE_INIT_HOOK: ${{ inputs.pre_init_hook }}
+        run: eval "$PRE_INIT_HOOK"
 
       - name: set PY for precommit cache
         run: echo "PY=$(python -VV | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Cache Pre-commit
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/pre-commit
           key: pre-commit|${{ env.PY }}|${{ hashFiles('.pre-commit-config.yaml') }}
@@ -531,8 +553,8 @@ jobs:
           if [ "${branch}" == "${main_branch}" ];then
               SKIPS="${SKIPS},no-commit-to-branch"
           fi
-          if [ "${{inputs.skip_precommit}}" != "" ]; then
-            SKIPS="${SKIPS},${{inputs.skip_precommit}}"
+          if [ "$SKIP_PRECOMMIT" != "" ]; then
+            SKIPS="${SKIPS},${SKIP_PRECOMMIT}"
           fi
 
           echo "${SKIPS}"
@@ -540,6 +562,7 @@ jobs:
         env:
           branch: ${{ github.ref_name }}
           main_branch: ${{ inputs.main_branch }}
+          SKIP_PRECOMMIT: ${{ inputs.skip_precommit }}
 
       - name: precommit run tflint hooks for only changed files
         id: precommit_run_hooks #Run on all PRs from the same repo, fork repos to run all
@@ -549,19 +572,22 @@ jobs:
           SKIP: ${{ steps.precommit_skips.outputs.skips }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TF_PLUGIN_CACHE_DIR: ""
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           pip install pre-commit
           git fetch origin
           if [ "$GITHUB_EVENT_NAME" == 'pull_request' ]
           then
-            if [ ${{ github.event.pull_request.head.repo.full_name }} == ${{ github.repository }} ]
+            if [ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]
             then
-              pre-commit run --from-ref origin/${{ github.base_ref }} --to-ref ${{ github.event.pull_request.head.sha }} --color=always --show-diff-on-failure
+              pre-commit run --from-ref "origin/$GITHUB_BASE_REF" --to-ref "$PR_HEAD_SHA" --color=always --show-diff-on-failure
             else
               pre-commit run --color=always --show-diff-on-failure --all-files
             fi
           else
-            pre-commit run --from-ref origin/${{ github.event.repository.default_branch }} --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
+            pre-commit run --from-ref "origin/$REPO_DEFAULT_BRANCH" --to-ref "$GITHUB_SHA" --color=always --show-diff-on-failure
           fi
 
       - name: precommit run tflint hooks
@@ -577,9 +603,11 @@ jobs:
 
       - name: Check status code
         if: steps.precommit_run_hooks.outcome == 'failure'
+        env:
+          SKIP_TFLINT_WARN: ${{ inputs.skip_tflint_warn }}
         run: |
           # SKIP_WARN for skipping all warnings
-          skip_warn="${{ inputs.skip_tflint_warn }}"
+          skip_warn="$SKIP_TFLINT_WARN"
           if [ "$skip_warn" = true ]; then
             echo "TFLint warnings and errors found and skipped."
           else
@@ -596,14 +624,14 @@ jobs:
       - ${{ inputs.runner_label }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           fetch-depth: 1
           submodules: ${{ inputs.enable_submodules }}
 
       - name: Get changed files
         id: changed-files
-        uses: step-security/changed-files@v45
+        uses: step-security/changed-files@v45.0.1
 
       - name: Run Checkov action
         id: checkov
@@ -619,6 +647,6 @@ jobs:
 
       - name: Upload Checkov scan results to GitHub Security tab
         if: inputs.upload_sarif == true
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v3.39.7
         with:
           sarif_file: "results.sarif"

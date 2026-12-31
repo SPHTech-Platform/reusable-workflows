@@ -64,4 +64,4 @@ jobs:
             deploymentType: "${{ inputs.deploymentType }}"
             user: "${{ inputs.deployer }}"
         - name: Print deployment id
-          run: echo "${{ env.deploymentId }}"
+          run: echo "$deploymentId"

@@ -5,14 +5,16 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   actionlint:
-    runs-on: platform-eng-ent-v2-dual
+    # Public repo: enterprise runner groups set allows_public_repositories=false, so self-hosted jobs queue forever.
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: reviewdog/action-actionlint@v1
-        with:
-          actionlint_flags: -config=.github/actionlint.yaml
+      - uses: actions/checkout@v4.4.0
+      - uses: reviewdog/action-actionlint@v1.85.3
         if: github.event_name == 'pull_request'
       - name: Check workflow files
         run: |
