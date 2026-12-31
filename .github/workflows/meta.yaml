@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   actionlint:
-    runs-on: platform-eng-ent-v2-dual
+    # Public repo: enterprise runner groups set allows_public_repositories=false, so self-hosted jobs queue forever.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: reviewdog/action-actionlint@v1.85.3
